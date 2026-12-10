@@ -188,7 +188,15 @@ const DASHBOARD = {
     { name: "Washing Machine 9",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1eCtpncJtflMC0-jaOMmRdNqg-bQB0OInmp46q_T3Zg0/viewform" },
     { name: "Washing Machine 10", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Q-m9ZzCtCdGaBo-lugf4_P0CCWCNw6AA1E8L5K5ETUE/viewform" },
     { name: "Washing Machine 11", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12VEvT5q3rBxes__tlMrUcGMkhWRhY2WiyCWqyNUtOmc/viewform" },
-    { name: "Washing Machine 12", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uie7FBaDLTiUfWmvA2AlA9oyAEeDGV5vNFT-17_iQdg/viewform" }
+    { name: "Washing Machine 12", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uie7FBaDLTiUfWmvA2AlA9oyAEeDGV5vNFT-17_iQdg/viewform" },
+    { name: "Washing Machine 13", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1GykarU7FKxyd4VRYv4BHOwZN46gMEAC_Jf9esiHFp80/viewform" },
+    { name: "Washing Machine 14", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1EYwt02eCN4-1juz2EH-H8p1kukyFfrNXpDoSnRWSPtU/viewform" },
+    { name: "Washing Machine 15", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1DmkIGsZmel694vSzwmDmKsWy033SNjk_aL8ZnjBQyxM/viewform" },
+    { name: "Washing Machine 16", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12Bhd_V4YDNE5FdVIZPdF3IOo4xRaw15dOvZ0pn0rE3I/viewform" },
+    { name: "Washing Machine 17", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1dwz6EG_jbw5ACkQkAshBP0_zV31RZfua4DsIe6N8Fu8/viewform" },
+    { name: "Washing Machine 18", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1wBedJH31mR3dw8O_c-yXayjRW0mzRhytIZG2z2ONX_s/viewform" },
+    { name: "Washing Machine 19", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1kU2o8FlvRe_BLFGtJkn2_rZJ-33LuPkTTXlf2XbuXqI/viewform" },
+    { name: "Washing Machine 20", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1gKxuh7rvtFplVnzJLyGD89nUFjXco9cLcluwp8nbcSQ/viewform" }
   ]
 };
 /* ===================================================================== */
@@ -205,6 +213,18 @@ const embedUrl = u => { const m = /^https:\/\/docs\.google\.com\/forms\/d\/(e\/)
 let machines = null;
 try { const s = JSON.parse(localStorage.getItem(MKEY) || "null"); if (Array.isArray(s)) machines = s; } catch (e) {}
 if (!machines) machines = DASHBOARD.forms.map(f => ({...f}));
+/* a browser with saved admin edits still gets machines added to the default list later */
+{
+  const key = u => embedUrl(u) || u, SEEN = "wash-defaults-seen";
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(SEEN) || "null"); } catch (e) {}
+  /* first run of this version: the first 12 machines were already offered, so a removed one stays removed */
+  if (!Array.isArray(seen)) seen = DASHBOARD.forms.slice(0, 12).map(f => key(f.url));
+  const have = new Set(machines.map(m => key(m.url)));
+  let added = false;
+  DASHBOARD.forms.forEach(f => { const k = key(f.url); if (!seen.includes(k)) { if (!have.has(k)) { machines.push({...f}); added = true; } seen.push(k); } });
+  try { localStorage.setItem(SEEN, JSON.stringify(seen)); if (added && localStorage.getItem(MKEY)) localStorage.setItem(MKEY, JSON.stringify(machines)); } catch (e) {}
+}
 const saveMachines = () => { try { localStorage.setItem(MKEY, JSON.stringify(machines)); } catch (e) {} };
 
 /* session */
