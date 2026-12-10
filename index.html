@@ -139,6 +139,21 @@ dialog label{display:grid;gap:6px;font-weight:600;font-size:14px}
     </div>
   </form>
 </dialog>
+<style>
+.formview{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.formview .fv-bar{display:flex;gap:12px;align-items:center;padding:10px max(3vw,12px);background:var(--card);border-bottom:1px solid var(--line)}
+.formview .fv-bar h2{font-size:18px;flex:1}
+.formview iframe{flex:1;width:100%;border:0;background:#fff}
+.formview .fv-load{position:absolute;inset:64px 0 0;display:grid;place-items:center;color:var(--muted);pointer-events:none}
+</style>
+<section class="formview" id="formView" hidden aria-modal="true" role="dialog" aria-labelledby="fvTitle">
+  <div class="fv-bar">
+    <button type="button" id="fvBack">← Back</button>
+    <h2 id="fvTitle"></h2>
+  </div>
+  <div class="fv-load" id="fvLoad">Loading form…</div>
+  <iframe id="fvFrame" title="Google Form"></iframe>
+</section>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -183,6 +198,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const isFormUrl = u => /^https:\/\/(docs\.google\.com\/(forms|spreadsheets)\/|forms\.gle\/)/.test(u || "");
 const linkLabel = u => /\/spreadsheets\//.test(u) ? "Open sheet ↗" : "Open form ↗";
 const MKEY = "wash-machines-v3", SKEY = "wash-session";
+/* a Google Form link (…/forms/d/ID/edit or /viewform) → its embeddable fill-in page; null for sheets and short links */
+const embedUrl = u => { const m = /^https:\/\/docs\.google\.com\/forms\/d\/(e\/)?([\w-]+)/.exec(u || ""); return m ? `https://docs.google.com/forms/d/${m[1] || ""}${m[2]}/viewform?embedded=true` : null; };
 
 /* machine list: admin edits stored in this browser, else the default list */
 let machines = null;
@@ -216,7 +233,9 @@ function render() {
       <h3>${esc(m.name)}</h3>
       <p>${esc(m.description)}</p>
       <div class="row">
-        ${isFormUrl(m.url) ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${linkLabel(m.url)}</a>` : `<span class="nolink">No link yet</span>`}
+        ${isFormUrl(m.url) ? (embedUrl(m.url)
+          ? `<a href="${esc(m.url)}" data-open="${m.i}">Open form</a>`
+          : `<a href="${esc(m.url)}" target="_blank" rel="noopener">${linkLabel(m.url)}</a>`) : `<span class="nolink">No link yet</span>`}
         ${isAdmin() ? `<button type="button" data-edit="${m.i}">Edit</button><button type="button" data-del="${m.i}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ""}
       </div>
     </article>`).join("") : `<div class="empty">No machines match your search.</div>`;
@@ -266,7 +285,38 @@ $("editForm").addEventListener("submit", e => {
   if (editing < 0) machines.push(m); else machines[editing] = m;
   saveMachines(); dlg.close(); render(); toast(editing < 0 ? "Machine added" : "Machine updated");
 });
+/* open a machine's form inside the page; return to the dashboard once it is submitted */
+const fv = $("formView"), fvFrame = $("fvFrame");
+let fvLoads = 0;
+function openForm(i) {
+  const m = machines[i], src = m && embedUrl(m.url);
+  if (!src) return;
+  $("fvTitle").textContent = m.name;
+  $("fvLoad").hidden = false;
+  fvLoads = 0;
+  fvFrame.src = src;
+  fv.hidden = false;
+  document.body.style.overflow = "hidden";
+  $("fvBack").focus();
+}
+function closeForm(msg) {
+  fv.hidden = true;
+  fvFrame.src = "about:blank";
+  document.body.style.overflow = "";
+  if (msg) toast(msg);
+}
+fvFrame.addEventListener("load", () => {
+  if (fv.hidden || fvFrame.src === "about:blank") return;
+  fvLoads++;
+  if (fvLoads === 1) { $("fvLoad").hidden = true; return; }
+  /* the form page loaded a second time: Google has shown its "response recorded" page */
+  closeForm("Weight saved ✓");
+});
+$("fvBack").addEventListener("click", () => closeForm());
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !fv.hidden) closeForm(); });
 $("grid").addEventListener("click", e => {
+  const op = e.target.closest("[data-open]");
+  if (op) { e.preventDefault(); openForm(+op.dataset.open); return; }
   if (!isAdmin()) return;
   const ed = e.target.closest("[data-edit]"); if (ed) { openDlg(+ed.dataset.edit); return; }
   const del = e.target.closest("[data-del]");
