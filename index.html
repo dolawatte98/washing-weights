@@ -145,14 +145,37 @@ dialog label{display:grid;gap:6px;font-weight:600;font-size:14px}
 .formview .fv-bar h2{font-size:18px;flex:1}
 .formview iframe{flex:1;width:100%;border:0;background:#fff}
 .formview .fv-load{position:absolute;inset:64px 0 0;display:grid;place-items:center;color:var(--muted);pointer-events:none}
+.entry{flex:1;overflow-y:auto;padding:20px max(4vw,12px) 40px}
+.entry form{max-width:640px;margin:0 auto;display:grid;gap:14px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:grid;gap:10px}
+.q > span{font-weight:600}
+.q > span i{color:var(--accent);font-style:normal}
+.q select,.q input{max-width:280px}
+.q select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.q .qerr{color:var(--accent);font-size:13px;margin:0;min-height:0}
+.q.bad{border-color:var(--accent)}
+.entry-btns{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.linkbtn{border:0;background:none;color:var(--accent);padding:0 4px}
 </style>
 <section class="formview" id="formView" hidden aria-modal="true" role="dialog" aria-labelledby="fvTitle">
   <div class="fv-bar">
     <button type="button" id="fvBack">← Back</button>
     <h2 id="fvTitle"></h2>
   </div>
-  <div class="fv-load" id="fvLoad">Loading form…</div>
-  <iframe id="fvFrame" title="Google Form"></iframe>
+  <div class="entry" id="entryWrap" hidden>
+    <form id="entryForm" novalidate>
+      <label class="q"><span>Operator <i>*</i></span><select name="operator"></select><p class="qerr"></p></label>
+      <label class="q"><span>Select hotel <i>*</i></span><select name="hotel"></select><p class="qerr"></p></label>
+      <label class="q"><span>Color <i>*</i></span><select name="color"></select><p class="qerr"></p></label>
+      <label class="q"><span>Weight <i>*</i></span><input name="weight" inputmode="decimal" autocomplete="off" placeholder="Your answer"><p class="qerr"></p></label>
+      <div class="entry-btns">
+        <button class="go" type="submit" id="entrySubmit">Submit</button>
+        <button class="linkbtn" type="button" id="entryClear">Clear form</button>
+      </div>
+    </form>
+  </div>
+  <div class="fv-load" id="fvLoad" hidden>Loading form…</div>
+  <iframe id="fvFrame" title="Google Form" hidden></iframe>
 </section>
 <div class="toast" id="toast" role="status"></div>
 
@@ -177,27 +200,38 @@ const DASHBOARD = {
   title: "Daily Washing Weights",
   subtitle: "Open the form for each machine to record today's washing weight",
   forms: [
-    { name: "Washing Machine 1",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Are_CyelRIFhBOYSt3bRX8pdp9_hzJzupukOOlg4FAA/viewform" },
-    { name: "Washing Machine 2",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1xaqiMKjHeWENJ9IG7vBjT5okKevJmo0M_ZQ15mhAp5s/viewform" },
-    { name: "Washing Machine 3",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1MQ8uczejjFg4UJ_0ICv14Q1qxff33HHuEHh2s9GWhtk/viewform" },
-    { name: "Washing Machine 4",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1prwPuQ0lRH01rH6IYx5JUOWGyi2o7fZJTR4lkK-2mew/viewform" },
-    { name: "Washing Machine 5",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1aBjtZ-l5gPwT9rU0f6p7oYgxS2Tcx6bHPO0fNxjy8MQ/viewform" },
-    { name: "Washing Machine 6",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uqZjIQ21ACROkx0ndKIJqsa_zh6UMDXwnse7wqNvqWA/viewform" },
-    { name: "Washing Machine 7",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1iaNb13yn9-vDAtFW8kyhUs9BqcKawJjS87G8vFIPpic/viewform" },
-    { name: "Washing Machine 8",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1xczI4iwhTNVOmDY0ouaterORgKNRSsNfiTDiydKipDo/viewform" },
-    { name: "Washing Machine 9",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1eCtpncJtflMC0-jaOMmRdNqg-bQB0OInmp46q_T3Zg0/viewform" },
-    { name: "Washing Machine 10", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Q-m9ZzCtCdGaBo-lugf4_P0CCWCNw6AA1E8L5K5ETUE/viewform" },
-    { name: "Washing Machine 11", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12VEvT5q3rBxes__tlMrUcGMkhWRhY2WiyCWqyNUtOmc/viewform" },
-    { name: "Washing Machine 12", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uie7FBaDLTiUfWmvA2AlA9oyAEeDGV5vNFT-17_iQdg/viewform" },
-    { name: "Washing Machine 13", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1GykarU7FKxyd4VRYv4BHOwZN46gMEAC_Jf9esiHFp80/viewform" },
-    { name: "Washing Machine 14", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1EYwt02eCN4-1juz2EH-H8p1kukyFfrNXpDoSnRWSPtU/viewform" },
-    { name: "Washing Machine 15", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1DmkIGsZmel694vSzwmDmKsWy033SNjk_aL8ZnjBQyxM/viewform" },
-    { name: "Washing Machine 16", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12Bhd_V4YDNE5FdVIZPdF3IOo4xRaw15dOvZ0pn0rE3I/viewform" },
-    { name: "Washing Machine 17", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1dwz6EG_jbw5ACkQkAshBP0_zV31RZfua4DsIe6N8Fu8/viewform" },
-    { name: "Washing Machine 18", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1wBedJH31mR3dw8O_c-yXayjRW0mzRhytIZG2z2ONX_s/viewform" },
-    { name: "Washing Machine 19", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1kU2o8FlvRe_BLFGtJkn2_rZJ-33LuPkTTXlf2XbuXqI/viewform" },
-    { name: "Washing Machine 20", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1gKxuh7rvtFplVnzJLyGD89nUFjXco9cLcluwp8nbcSQ/viewform" }
+    { name: "Washing Machine 1",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Are_CyelRIFhBOYSt3bRX8pdp9_hzJzupukOOlg4FAA/viewform", post: "1FAIpQLScKmVzcrXCS2-x1gArOjwbLYSD96FVVZsdrnvZiBYssXsdLQg", weightEntry: "1222165416" },
+    { name: "Washing Machine 2",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1xaqiMKjHeWENJ9IG7vBjT5okKevJmo0M_ZQ15mhAp5s/viewform", post: "1FAIpQLSfayEeDz77MAdwr0SSUTK23vSUaNj_8M0r_RvwY3wWMt6r6VQ", weightEntry: "418698215" },
+    { name: "Washing Machine 3",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1MQ8uczejjFg4UJ_0ICv14Q1qxff33HHuEHh2s9GWhtk/viewform", post: "1FAIpQLSc5MLXrGbElyRgKo2IOCLN1dSe4aSSdDrWMwKeL3nSSicdI7A", weightEntry: "231321929" },
+    { name: "Washing Machine 4",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1prwPuQ0lRH01rH6IYx5JUOWGyi2o7fZJTR4lkK-2mew/viewform", post: "1FAIpQLSfTIHhWn1kg8n1Lr3ZaQ695pMT3eTgCrrAjFBFcMGUtxdqYdA", weightEntry: "937367137" },
+    { name: "Washing Machine 5",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1aBjtZ-l5gPwT9rU0f6p7oYgxS2Tcx6bHPO0fNxjy8MQ/viewform", post: "1FAIpQLSdeHKfQzgdoWTaC8qnjnSi7nTgTJZ9XKR8iG5Qws6EaaQXqmQ", weightEntry: "516521362" },
+    { name: "Washing Machine 6",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uqZjIQ21ACROkx0ndKIJqsa_zh6UMDXwnse7wqNvqWA/viewform", post: "1FAIpQLScnBcqj-_Q-St_gPolhiD5LM948izXcpeloL4jpLxmJPOCmYQ", weightEntry: "234988656" },
+    { name: "Washing Machine 7",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1iaNb13yn9-vDAtFW8kyhUs9BqcKawJjS87G8vFIPpic/viewform", post: "1FAIpQLSeyjgJnvaKyVRxpTQcfp_TyUdzY32Tomg_7xKqBjs5qMFbf-Q", weightEntry: "1641429539" },
+    { name: "Washing Machine 8",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1xczI4iwhTNVOmDY0ouaterORgKNRSsNfiTDiydKipDo/viewform", post: "1FAIpQLSeCYlD1iibb2HuQexurTDplcDXJvvrr_hb6LhOukqzIHv_qUg", weightEntry: "1672038767" },
+    { name: "Washing Machine 9",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1eCtpncJtflMC0-jaOMmRdNqg-bQB0OInmp46q_T3Zg0/viewform", post: "1FAIpQLScKKQz8c9qKhhq4FKpznmyB1e71scdBEQtlYXqFkrkduyko5w", weightEntry: "20321344" },
+    { name: "Washing Machine 10", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Q-m9ZzCtCdGaBo-lugf4_P0CCWCNw6AA1E8L5K5ETUE/viewform", post: "1FAIpQLSf2sSjp2Udy4-jR2Mj2IgOVAjZtly1kZUBSvzBHUSkq3VnYbg", weightEntry: "1633674877" },
+    { name: "Washing Machine 11", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12VEvT5q3rBxes__tlMrUcGMkhWRhY2WiyCWqyNUtOmc/viewform", post: "1FAIpQLSe4-IjlphcTKik3OI4c_QA5FxKHhok7HXI-mOWp30r87oGZyw", weightEntry: "162354614" },
+    { name: "Washing Machine 12", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uie7FBaDLTiUfWmvA2AlA9oyAEeDGV5vNFT-17_iQdg/viewform", post: "1FAIpQLSdgkB3OHKF8x5DCb7kWiHodGleDq9q-RL35wPJ_kxcyoskxNw", weightEntry: "2040065983" },
+    { name: "Washing Machine 13", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1GykarU7FKxyd4VRYv4BHOwZN46gMEAC_Jf9esiHFp80/viewform", post: "1FAIpQLSc_TIxIrjzVyz2_msbinsDsXS726zMFIisiOfywg788gxIFug", weightEntry: "2040065983" },
+    { name: "Washing Machine 14", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1EYwt02eCN4-1juz2EH-H8p1kukyFfrNXpDoSnRWSPtU/viewform", post: "1FAIpQLSe7njAr6CthO8h1N3QrW4317WJZ7oWbIynTIwqib_NlBmOiSA", weightEntry: "2040065983" },
+    { name: "Washing Machine 15", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1DmkIGsZmel694vSzwmDmKsWy033SNjk_aL8ZnjBQyxM/viewform", post: "1FAIpQLSfJgzlHDYGmwb2-OCfRdtMmDaQrPjlwSrp_Q8NCJEjQNYeOCA", weightEntry: "2040065983" },
+    { name: "Washing Machine 16", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12Bhd_V4YDNE5FdVIZPdF3IOo4xRaw15dOvZ0pn0rE3I/viewform", post: "1FAIpQLSerVwb_pkMakiJ2OAFMdLt9-NYk9sKx4zgsa1_48Bg3IzW37g", weightEntry: "2040065983" },
+    { name: "Washing Machine 17", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1dwz6EG_jbw5ACkQkAshBP0_zV31RZfua4DsIe6N8Fu8/viewform", post: "1FAIpQLSci2lVfy9BmcIOvP9YQGP-QB2FDSqafy18WcZIMbhQdYWHZ1g", weightEntry: "2040065983" },
+    { name: "Washing Machine 18", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1wBedJH31mR3dw8O_c-yXayjRW0mzRhytIZG2z2ONX_s/viewform", post: "1FAIpQLSeEt_I1aRtTIKP_y7uITdstCPrUJGss0Ip4a2ozo5k0LeRaIg", weightEntry: "2040065983" },
+    { name: "Washing Machine 19", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1kU2o8FlvRe_BLFGtJkn2_rZJ-33LuPkTTXlf2XbuXqI/viewform", post: "1FAIpQLScW9pVFPFH_6dEz-uommIq9yciJVE2IcfZIMs9Os6HXc00YEA", weightEntry: "2040065983" },
+    { name: "Washing Machine 20", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1gKxuh7rvtFplVnzJLyGD89nUFjXco9cLcluwp8nbcSQ/viewform", post: "1FAIpQLSd9JWEoez4CIkUBs7EGXH2E2m3x80Gugphvp7yy_I_0FvtV0A", weightEntry: "2040065983" }
   ]
+};
+/* =====================================================================
+   ENTRY FORM — the questions the dashboard shows for each machine.
+   Keep these choices the same as the choices in the Google Forms:
+   if you rename an operator or hotel in the forms, rename it here too.
+   The numbers are Google's question IDs and must not be changed.
+   ===================================================================== */
+const ENTRY = {
+  operator: { entry: "1140766514", choices: ["Operator 1", "Operator 2", "Operator 3"] },
+  hotel:    { entry: "132030407",  choices: ["Hotel 1", "Hotel 2", "Hotel 3"] },
+  color:    { entry: "572572047",  choices: ["White", "Light", "Dark"] }
 };
 /* ===================================================================== */
 
@@ -306,15 +340,38 @@ $("editForm").addEventListener("submit", e => {
   saveMachines(); dlg.close(); render(); toast(editing < 0 ? "Machine added" : "Machine updated");
 });
 /* open a machine's form inside the page; return to the dashboard once it is submitted */
-const fv = $("formView"), fvFrame = $("fvFrame");
-let fvLoads = 0;
+const fv = $("formView"), fvFrame = $("fvFrame"), ef = $("entryForm");
+let fvLoads = 0, current = null;
+/* the Google Form a machine sends to: its own fields, or the default machine with the same form link */
+function postInfo(m) {
+  if (m.post && m.weightEntry) return m;
+  const k = embedUrl(m.url);
+  return DASHBOARD.forms.find(f => f.post && embedUrl(f.url) === k) || null;
+}
+["operator", "hotel", "color"].forEach(n => {
+  ef[n].innerHTML = `<option value="">Choose</option>` + ENTRY[n].choices.map(c => `<option>${esc(c)}</option>`).join("");
+});
+function clearEntry() {
+  ef.reset();
+  ef.querySelectorAll(".q").forEach(q => { q.classList.remove("bad"); q.querySelector(".qerr").textContent = ""; });
+}
 function openForm(i) {
-  const m = machines[i], src = m && embedUrl(m.url);
-  if (!src) return;
+  const m = machines[i];
+  if (!m || !embedUrl(m.url)) return;
+  current = postInfo(m);
   $("fvTitle").textContent = m.name;
-  $("fvLoad").hidden = false;
-  fvLoads = 0;
-  fvFrame.src = src;
+  if (current) {
+    /* the dashboard's own form: Clear only empties it, Submit sends to Google and comes back */
+    clearEntry();
+    $("entryWrap").hidden = false;
+    fvFrame.hidden = true; $("fvLoad").hidden = true;
+  } else {
+    /* a machine added by an admin: show its Google Form */
+    $("entryWrap").hidden = true;
+    fvFrame.hidden = false; $("fvLoad").hidden = false;
+    fvLoads = 0;
+    fvFrame.src = embedUrl(m.url);
+  }
   fv.hidden = false;
   document.body.style.overflow = "hidden";
   $("fvBack").focus();
@@ -325,8 +382,31 @@ function closeForm(msg) {
   document.body.style.overflow = "";
   if (msg) toast(msg);
 }
+$("entryClear").addEventListener("click", () => { clearEntry(); ef.operator.focus(); });
+ef.addEventListener("input", e => { const q = e.target.closest(".q"); if (q) { q.classList.remove("bad"); q.querySelector(".qerr").textContent = ""; } });
+ef.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!current) return;
+  let first = null;
+  const need = (el, ok, msg) => { if (!ok) { const q = el.closest(".q"); q.classList.add("bad"); q.querySelector(".qerr").textContent = msg; first = first || el; } };
+  ["operator", "hotel", "color"].forEach(n => need(ef[n], ef[n].value, "This is a required question"));
+  const w = ef.weight.value.trim().replace(",", ".");
+  need(ef.weight, w !== "" && isFinite(w) && +w > 0, w === "" ? "This is a required question" : "Enter the weight as a number");
+  if (first) { first.focus(); return; }
+  const body = new URLSearchParams();
+  ["operator", "hotel", "color"].forEach(n => body.append(`entry.${ENTRY[n].entry}`, ef[n].value));
+  body.append(`entry.${current.weightEntry}`, w);
+  const btn = $("entrySubmit"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    /* Google does not let the page read its answer, so a network error is the only failure we can see */
+    await fetch(`https://docs.google.com/forms/d/e/${current.post}/formResponse`, { method: "POST", mode: "no-cors", body });
+    closeForm("Weight saved ✓");
+  } catch (err) {
+    toast("Not saved: check the internet connection and press Submit again");
+  } finally { btn.disabled = false; btn.textContent = "Submit"; }
+});
 fvFrame.addEventListener("load", () => {
-  if (fv.hidden || fvFrame.src === "about:blank") return;
+  if (fv.hidden || fvFrame.hidden || fvFrame.src === "about:blank") return;
   fvLoads++;
   if (fvLoads === 1) { $("fvLoad").hidden = true; return; }
   /* the form page loaded a second time: Google has shown its "response recorded" page */
