@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Washing Weights</title>
+<meta name="claude:search" content="A simple dashboard web app for recording daily washing weights, with one card per washing machine linking to its Google Form and a live date and clock at the top. People sign in as admin or user; users open the machine forms, and the admin can add, edit and remove machines. It looks like a clean control panel of cards, similar to a link hub or intranet launcher page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical office tool
+   IDEA: a control-room switch panel — each machine is a labelled switch you press to open its form
+   PICTURE: the working grid of machine cards is the picture, right under the title
+   COLOUR+TYPE: steel panel, black ink, white cards, alarm red accent; Inter Tight + Inter
+   LAYOUT: sign-in card, then header band with clock, stats strip, search, card grid; stacks on phones */
+:root{color-scheme:light dark;
+  --bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#ffffff,#22272b);--ink:light-dark(#111417,#eef1f3);
+  --muted:light-dark(#4f5961,#a4adb4);--line:light-dark(#bcc4cb,#343b41);--accent:#e8251a;--accent-ink:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font-weight:600}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+input{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;width:100%}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.clock{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font-size:15px;color:var(--muted);font-weight:500}
+.clock b{font:700 20px/1 "Inter Tight",sans-serif;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.login form{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:14px;padding:28px;width:min(400px,100%);display:grid;gap:14px}
+.login h1{font-size:32px;line-height:1.05}
+.login label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.err{color:var(--accent);font-size:14px;min-height:1.2em;margin:0}
+</style>
+<section class="login" id="loginView">
+  <form id="loginForm" novalidate>
+    <div class="clock"><span class="today"></span><b class="now"></b></div>
+    <h1>Daily Washing Weights</h1>
+    <label>Username<input name="u" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Password<input name="p" type="password" autocomplete="current-password"></label>
+    <p class="err" id="loginErr"></p>
+    <button class="go" type="submit">Sign in</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+<style>
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin-top:10px}
+.top p{margin:6px 0 0;color:var(--muted)}
+.top .grow{flex:1 1 280px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.who{font-size:14px;color:var(--muted)}
+.who b{color:var(--ink)}
+</style>
+<header class="top band">
+  <div class="wrap">
+    <div class="grow">
+      <div class="clock"><span class="today"></span><b class="now"></b></div>
+      <h1 id="title">Daily Washing Weights</h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="btns">
+      <span class="who">Signed in as <b id="whoName"></b></span>
+      <button class="go admin-only" id="addBtn" type="button">+ Add machine</button>
+      <button id="logoutBtn" type="button">Log out</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.stat b{font:700 26px/1.1 "Inter Tight",sans-serif;display:block}
+.stat span{font-size:13px;color:var(--muted)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.tools input{flex:1 1 240px;width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.card h3{font-size:19px;line-height:1.2}
+.card p{margin:0;color:var(--muted);font-size:15px;flex:1}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.row a{flex:1 1 140px;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600}
+.row a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row button{padding:0 12px;font-size:14px}
+.nolink{flex:1 1 140px;font-size:14px;color:var(--muted)}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:48px 0}
+.adminbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:24px;font-size:13px;color:var(--muted)}
+.adminbar button{font-size:14px}
+</style>
+<main class="band">
+  <div class="wrap">
+    <div class="stats" id="stats"></div>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search machines…" aria-label="Search machines">
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="adminbar admin-only">
+      <span>Admin changes are saved in this browser.</span>
+    </div>
+  </div>
+</main>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(10,12,14,.55)}
+dialog form{display:grid;gap:14px;padding:22px}
+dialog h2{font-size:22px}
+dialog label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.hint{font-weight:400;color:var(--muted);font-size:13px}
+.dlg-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<dialog id="dlg">
+  <form id="editForm" novalidate>
+    <h2 id="dlgTitle">Add machine</h2>
+    <label>Machine name<input name="name" placeholder="e.g. Washing Machine 13"></label>
+    <label>Short description<input name="description" placeholder="e.g. Record today's washing weight"></label>
+    <label>Google Sheet or Form link<input name="url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit">
+      <span class="hint">Copy the link from the browser address bar of the Google Sheet or Form.</span></label>
+    <p class="err" id="dlgErr"></p>
+    <div class="dlg-btns">
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button class="go" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* =====================================================================
+   LOGINS — change these usernames and passwords before sharing.
+   role "admin" can add / edit / remove machines; role "user" can only open forms.
+   ===================================================================== */
+const ACCOUNTS = [
+  { username: "admin", password: "admin123", role: "admin" },
+  { username: "user",  password: "user123",  role: "user"  }
+];
+
+/* =====================================================================
+   FORMAT — the default machine list. One { } line per machine.
+     name        : title shown on the card
+     description : one short line under the title
+     url         : the Google Form link (Send ▸ link icon ▸ Copy)
+   ===================================================================== */
+const DASHBOARD = {
+  title: "Daily Washing Weights",
+  subtitle: "Open the form for each machine to record today's washing weight",
+  forms: [
+    { name: "Washing Machine 1",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Are_CyelRIFhBOYSt3bRX8pdp9_hzJzupukOOlg4FAA/viewform" },
+    { name: "Washing Machine 2",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1xaqiMKjHeWENJ9IG7vBjT5okKevJmo0M_ZQ15mhAp5s/viewform" },
+    { name: "Washing Machine 3",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1MQ8uczejjFg4UJ_0ICv14Q1qxff33HHuEHh2s9GWhtk/viewform" },
+    { name: "Washing Machine 4",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1prwPuQ0lRH01rH6IYx5JUOWGyi2o7fZJTR4lkK-2mew/viewform" },
+    { name: "Washing Machine 5",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1aBjtZ-l5gPwT9rU0f6p7oYgxS2Tcx6bHPO0fNxjy8MQ/viewform" },
+    { name: "Washing Machine 6",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uqZjIQ21ACROkx0ndKIJqsa_zh6UMDXwnse7wqNvqWA/viewform" },
+    { name: "Washing Machine 7",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1iaNb13yn9-vDAtFW8kyhUs9BqcKawJjS87G8vFIPpic/viewform" },
+    { name: "Washing Machine 8",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1xczI4iwhTNVOmDY0ouaterORgKNRSsNfiTDiydKipDo/viewform" },
+    { name: "Washing Machine 9",  description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1eCtpncJtflMC0-jaOMmRdNqg-bQB0OInmp46q_T3Zg0/viewform" },
+    { name: "Washing Machine 10", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1Q-m9ZzCtCdGaBo-lugf4_P0CCWCNw6AA1E8L5K5ETUE/viewform" },
+    { name: "Washing Machine 11", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/12VEvT5q3rBxes__tlMrUcGMkhWRhY2WiyCWqyNUtOmc/viewform" },
+    { name: "Washing Machine 12", description: "Record today's washing weight", url: "https://docs.google.com/forms/d/1uie7FBaDLTiUfWmvA2AlA9oyAEeDGV5vNFT-17_iQdg/viewform" }
+  ]
+};
+/* ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isFormUrl = u => /^https:\/\/(docs\.google\.com\/(forms|spreadsheets)\/|forms\.gle\/)/.test(u || "");
+const linkLabel = u => /\/spreadsheets\//.test(u) ? "Open sheet ↗" : "Open form ↗";
+const MKEY = "wash-machines-v3", SKEY = "wash-session";
+
+/* machine list: admin edits stored in this browser, else the default list */
+let machines = null;
+try { const s = JSON.parse(localStorage.getItem(MKEY) || "null"); if (Array.isArray(s)) machines = s; } catch (e) {}
+if (!machines) machines = DASHBOARD.forms.map(f => ({...f}));
+const saveMachines = () => { try { localStorage.setItem(MKEY, JSON.stringify(machines)); } catch (e) {} };
+
+/* session */
+let session = null;
+try { session = JSON.parse(sessionStorage.getItem(SKEY) || "null"); } catch (e) {}
+if (session && !ACCOUNTS.some(a => a.username === session.username && a.role === session.role)) session = null;
+const isAdmin = () => session && session.role === "admin";
+
+function show() {
+  $("loginView").hidden = !!session;
+  $("app").hidden = !session;
+  if (!session) return;
+  $("whoName").textContent = `${session.username} (${session.role})`;
+  document.querySelectorAll(".admin-only").forEach(el => el.hidden = !isAdmin());
+  render();
+}
+
+function render() {
+  $("title").textContent = DASHBOARD.title;
+  $("subtitle").textContent = DASHBOARD.subtitle;
+  $("stats").innerHTML = `<div class="stat"><b>${machines.length}</b><span>Machines</span></div>`;
+  const q = $("search").value.trim().toLowerCase();
+  const list = machines.map((m, i) => ({...m, i})).filter(m => !q || `${m.name} ${m.description}`.toLowerCase().includes(q));
+  $("grid").innerHTML = list.length ? list.map(m => `
+    <article class="card">
+      <h3>${esc(m.name)}</h3>
+      <p>${esc(m.description)}</p>
+      <div class="row">
+        ${isFormUrl(m.url) ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${linkLabel(m.url)}</a>` : `<span class="nolink">No link yet</span>`}
+        ${isAdmin() ? `<button type="button" data-edit="${m.i}">Edit</button><button type="button" data-del="${m.i}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ""}
+      </div>
+    </article>`).join("") : `<div class="empty">No machines match your search.</div>`;
+}
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2200); }
+
+/* login / logout */
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const acc = ACCOUNTS.find(a => a.username.toLowerCase() === d.u.trim().toLowerCase() && a.password === d.p);
+  if (!acc) { $("loginErr").textContent = "Wrong username or password."; return; }
+  session = { username: acc.username, role: acc.role };
+  try { sessionStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
+  e.target.reset(); $("loginErr").textContent = "";
+  show();
+});
+$("logoutBtn").addEventListener("click", () => {
+  session = null;
+  try { sessionStorage.removeItem(SKEY); } catch (e) {}
+  $("search").value = "";
+  show();
+});
+
+/* admin: add / edit / remove */
+const dlg = $("dlg");
+let editing = -1;
+function openDlg(i) {
+  if (!isAdmin()) return;
+  editing = i;
+  const f = $("editForm"); f.reset(); $("dlgErr").textContent = "";
+  $("dlgTitle").textContent = i < 0 ? "Add machine" : "Edit machine";
+  if (i >= 0) { f.name.value = machines[i].name; f.description.value = machines[i].description || ""; f.url.value = machines[i].url || ""; }
+  dlg.showModal();
+}
+$("addBtn").addEventListener("click", () => openDlg(-1));
+$("cancelBtn").addEventListener("click", () => dlg.close());
+$("editForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!isAdmin()) return;
+  const d = Object.fromEntries(new FormData(e.target));
+  const url = d.url.trim();
+  if (!d.name.trim()) { $("dlgErr").textContent = "Please enter a machine name."; return; }
+  if (url && !isFormUrl(url)) { $("dlgErr").textContent = "Please paste a Google Sheet or Google Form link."; return; }
+  const m = { name: d.name.trim(), description: d.description.trim(), url };
+  if (editing < 0) machines.push(m); else machines[editing] = m;
+  saveMachines(); dlg.close(); render(); toast(editing < 0 ? "Machine added" : "Machine updated");
+});
+$("grid").addEventListener("click", e => {
+  if (!isAdmin()) return;
+  const ed = e.target.closest("[data-edit]"); if (ed) { openDlg(+ed.dataset.edit); return; }
+  const del = e.target.closest("[data-del]");
+  if (del) { const m = machines.splice(+del.dataset.del, 1)[0]; saveMachines(); render(); toast(`${m.name} removed`); }
+});
+$("search").addEventListener("input", render);
+
+/* live date and time */
+function tick() {
+  const d = new Date();
+  const day = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  document.querySelectorAll(".today").forEach(el => el.textContent = day);
+  document.querySelectorAll(".now").forEach(el => el.textContent = time);
+}
+tick();
+setInterval(tick, 1000);
+
+show();
+}
+</script>
+</body>
+</html>
